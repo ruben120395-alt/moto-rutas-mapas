@@ -1,0 +1,36 @@
+# Copia de respaldo de los precios de las gasolineras (Ministerio) para Moto Rutas.
+# Si la web del Ministerio falla, la app descarga esta copia (como mucho de hace una hora).
+name: Precios de gasolineras
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  precios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar del Ministerio
+        run: |
+          URL="https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"
+          for i in 1 2 3 4 5; do
+            curl -sSfL --max-time 120 -H "Accept: application/json" -o gasolineras.json "$URL" && break
+            echo "Intento $i fallido"; sleep 30
+          done
+          # Solo se publica una copia válida: si el Ministerio falla, se queda la anterior
+          python3 -c "import json,sys; d=json.load(open('gasolineras.json',encoding='utf-8-sig')); n=len(d['ListaEESSPrecio']); print(n,'gasolineras'); sys.exit(0 if n>5000 else 1)"
+          gzip -9 -k gasolineras.json
+          ls -la gasolineras.json.gz
+
+      - name: Publicar en la release "precios"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view precios -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create precios -R "$GITHUB_REPOSITORY" -t "Precios de gasolineras" -n "Copia horaria de los precios del Ministerio para Moto Rutas"
+          gh release upload precios gasolineras.json.gz -R "$GITHUB_REPOSITORY" --clobber
