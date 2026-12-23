@@ -68,10 +68,7 @@ def italia():
     return out
 
 def noruega():
-    try:
-        eur = json.loads(get("https://api.frankfurter.app/latest?from=NOK&to=EUR"))["rates"]["EUR"]
-    except Exception:
-        eur = 0.085  # cambio aproximado si el BCE no responde
+    eur = a_euros("NOK", 0.085)
     base = "https://drivstoffpriser.github.io/Drivstoffpriser-App/data/"
     st = {s["id"]: s for s in json.loads(get(base + "stations.json"))["stations"]}
     limite = datetime.now(timezone.utc) - timedelta(days=30)  # precios de usuarios: solo los recientes
@@ -91,9 +88,41 @@ def noruega():
                                 s.get("address"), s.get("city"), f.get("petrol95"), f.get("petrol98"), f.get("diesel")))
     return out
 
+def a_euros(moneda, defecto):
+    try:
+        return json.loads(get(f"https://api.frankfurter.app/latest?from={moneda}&to=EUR"))["rates"]["EUR"]
+    except Exception:
+        return defecto  # cambio aproximado si el BCE no responde
+
+def dinamarca():
+    # Solo la cadena OK: API pública sin clave (precios en coronas danesas)
+    eur = a_euros("DKK", 0.134)
+    out = []
+    for e in json.loads(get("https://mobility-prices.ok.dk/api/v1/fuel-prices"))["items"]:
+        co = e.get("coordinates") or {}
+        try:
+            lat, lon = float(co["latitude"]), float(co["longitude"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        g95 = g98 = di = None
+        for x in e.get("prices") or []:
+            n, v = (x.get("product_name") or "").lower(), x.get("price")
+            if not v:
+                continue
+            if "diesel" in n:
+                di = v * eur
+            elif "98" in n:
+                g98 = v * eur
+            elif "95" in n:
+                g95 = v * eur
+        if g95 or g98 or di:
+            out.append(estacion("DK", e.get("facility_number"), lat, lon, "OK",
+                                f"{e.get('street', '')} {e.get('house_number', '')}".strip(), e.get("city"), g95, g98, di))
+    return out
+
 if __name__ == "__main__":
     lista, resumen = [], {}
-    for nombre, fn in (("Francia", francia), ("Italia", italia), ("Noruega", noruega)):
+    for nombre, fn in (("Francia", francia), ("Italia", italia), ("Noruega", noruega), ("Dinamarca", dinamarca)):
         try:
             r = fn()
             lista += r

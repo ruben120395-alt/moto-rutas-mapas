@@ -36,7 +36,7 @@ jobs:
           gzip -9 -k gasolineras.json
           ls -la gasolineras.json.gz
 
-      - name: Resto de Europa (Francia, Italia, Noruega)
+      - name: Resto de Europa (Francia, Italia, Noruega, Dinamarca)
         continue-on-error: true
         run: python3 scripts/europa.py europa.json && gzip -9 -k europa.json && ls -la europa.json.gz
 
