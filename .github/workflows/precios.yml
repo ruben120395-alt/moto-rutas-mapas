@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Descargar del Ministerio
+        continue-on-error: true  # si España falla, se publica igualmente el resto de Europa
         run: |
           valido() { python3 -c "import json,sys; d=json.load(open('gasolineras.json',encoding='utf-8-sig')); n=len(d['ListaEESSPrecio']); print(n,'gasolineras'); sys.exit(0 if n>5000 else 1)"; }
           ok=0
@@ -45,5 +46,5 @@ jobs:
         run: |
           gh release view precios -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create precios -R "$GITHUB_REPOSITORY" -t "Precios de gasolineras" -n "Copia horaria de los precios del Ministerio para Moto Rutas"
-          gh release upload precios gasolineras.json.gz -R "$GITHUB_REPOSITORY" --clobber
+          [ -f gasolineras.json.gz ] && gh release upload precios gasolineras.json.gz -R "$GITHUB_REPOSITORY" --clobber || true
           [ -f europa.json.gz ] && gh release upload precios europa.json.gz -R "$GITHUB_REPOSITORY" --clobber || true
