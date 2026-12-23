@@ -15,15 +15,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v4
+
       - name: Descargar del Ministerio
         run: |
-          URL="https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"
-          for i in 1 2 3 4 5; do
-            curl -sSfL --max-time 120 -H "Accept: application/json" -o gasolineras.json "$URL" && break
-            echo "Intento $i fallido"; sleep 30
+          valido() { python3 -c "import json,sys; d=json.load(open('gasolineras.json',encoding='utf-8-sig')); n=len(d['ListaEESSPrecio']); print(n,'gasolineras'); sys.exit(0 if n>5000 else 1)"; }
+          ok=0
+          # 1) API REST (host nuevo y el antiguo, que da 503 desde diciembre de 2026)
+          for URL in "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/" \
+                     "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"; do
+            curl -sSfL --retry 2 --max-time 120 -H "Accept: application/json" -o gasolineras.json "$URL" && valido && { ok=1; echo "Fuente: $URL"; break; }
           done
-          # Solo se publica una copia válida: si el Ministerio falla, se queda la anterior
-          python3 -c "import json,sys; d=json.load(open('gasolineras.json',encoding='utf-8-sig')); n=len(d['ListaEESSPrecio']); print(n,'gasolineras'); sys.exit(0 if n>5000 else 1)"
+          # 2) Excel oficial del Geoportal (mismo Ministerio, se regenera cada hora)
+          if [ $ok = 0 ]; then
+            pip install -q pandas xlrd lxml
+            curl -sSfL --retry 3 --max-time 180 -o precios.xls "https://geoportalgasolineras.es/resources/files/preciosEESS_es.xls"
+            python3 scripts/precios_xls.py precios.xls gasolineras.json && valido && echo "Fuente: Excel del Geoportal"
+          fi
           gzip -9 -k gasolineras.json
           ls -la gasolineras.json.gz
 
