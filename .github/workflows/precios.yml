@@ -35,6 +35,10 @@ jobs:
           gzip -9 -k gasolineras.json
           ls -la gasolineras.json.gz
 
+      - name: Resto de Europa (Francia, Italia, Noruega)
+        continue-on-error: true
+        run: python3 scripts/europa.py europa.json && gzip -9 -k europa.json && ls -la europa.json.gz
+
       - name: Publicar en la release "precios"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -42,3 +46,4 @@ jobs:
           gh release view precios -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create precios -R "$GITHUB_REPOSITORY" -t "Precios de gasolineras" -n "Copia horaria de los precios del Ministerio para Moto Rutas"
           gh release upload precios gasolineras.json.gz -R "$GITHUB_REPOSITORY" --clobber
+          [ -f europa.json.gz ] && gh release upload precios europa.json.gz -R "$GITHUB_REPOSITORY" --clobber || true
