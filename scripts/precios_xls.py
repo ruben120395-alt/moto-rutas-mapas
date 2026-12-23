@@ -29,10 +29,10 @@ CAMPOS = {
     "preciogasoleoa": "Precio Gasoleo A",
 }
 
-def numero(v):
+def numero(v, dec=3):
     v = str(v).strip().replace(",", ".")
     try:
-        return f"{float(v):.3f}".replace(".", ",")
+        return f"{float(v):.{dec}f}".replace(".", ",")
     except ValueError:
         return ""
 
@@ -44,7 +44,12 @@ for n, fila in enumerate(df.to_dict("records")):
         v = fila.get(col)
         if v is None or str(v) == "nan":
             continue
-        e[nombre] = numero(v) if col.startswith("precio") or col in ("latitud", "longitud") else str(v)
+        if col.startswith("precio"):
+            e[nombre] = numero(v)
+        elif col in ("latitud", "longitud"):
+            e[nombre] = numero(v, 6)  # 3 decimales serían ~100 m de error
+        else:
+            e[nombre] = str(v)
     if e.get("Latitud") and e.get("Longitud (WGS84)"):
         lista.append(e)
 assert len(lista) > 5000, f"Solo {len(lista)} gasolineras: el Excel ha cambiado de formato"

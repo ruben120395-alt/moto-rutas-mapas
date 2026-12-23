@@ -24,7 +24,7 @@ jobs:
           # 1) API REST (host nuevo y el antiguo, que da 503 desde diciembre de 2026)
           for URL in "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/" \
                      "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"; do
-            curl -sSfL --retry 2 --max-time 120 -H "Accept: application/json" -o gasolineras.json "$URL" && valido && { ok=1; echo "Fuente: $URL"; break; }
+            curl -sSfL --retry 1 --connect-timeout 20 --max-time 120 -H "Accept: application/json" -o gasolineras.json "$URL" && valido && { ok=1; echo "Fuente: $URL"; break; }
           done
           # 2) Excel oficial del Geoportal (mismo Ministerio, se regenera cada hora)
           if [ $ok = 0 ]; then
