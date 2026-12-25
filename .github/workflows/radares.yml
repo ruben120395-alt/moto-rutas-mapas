@@ -1,0 +1,23 @@
+# Radares fijos de OpenStreetMap para Moto Rutas: los servidores de consulta se saturan a menudo,
+# así que se preparan aquí una vez al día y la app descarga el fichero.
+name: Radares
+
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  radares:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release download precios -R "$GITHUB_REPOSITORY" -p radares.json.gz && gunzip -c radares.json.gz > anterior.json || true
+      - run: python3 -u scripts/radares.py radares.json anterior.json && gzip -9 -kf radares.json && ls -la radares.json.gz
+      - run: gh release upload precios radares.json.gz -R "$GITHUB_REPOSITORY" --clobber
