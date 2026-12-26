@@ -4,7 +4,8 @@ Uso: python3 radares.py radares.json [anterior.json]   ->  {"ES": [[id, lat, lon
 import json, os, re, sys, time, urllib.parse, urllib.request
 
 SERVIDORES = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
-PAISES = ["ES", "PT", "IT", "AT", "BE", "NL", "LU", "GR", "FR"]
+# Fuera, porque está prohibido: DE, CH, LI, IE, SK, BA, MK, CY, TR. Fuera, porque las fuentes no se ponen de acuerdo: PL, CZ, BG, RO, bálticos
+PAISES = ["ES", "PT", "IT", "AT", "BE", "NL", "LU", "GR", "FR", "AD", "GB", "DK", "SE", "NO", "FI", "SI", "HR", "HU", "RS"]
 
 def consulta(q):
     for intento in range(8):
@@ -28,7 +29,8 @@ def pais(iso):
     for n in nodos:
         t = n.get("tags", {})
         limite = re.match(r"\d+", t.get("maxspeed", ""))
-        out.append([n["id"], n["lat"], n["lon"], int(limite[0]) if limite else 0, t.get("ref", "")])
+        kmh = round(int(limite[0]) * (1.609 if "mph" in t["maxspeed"] or iso == "GB" else 1)) if limite else 0
+        out.append([n["id"], n["lat"], n["lon"], kmh, t.get("ref", "")])
     return out
 
 if __name__ == "__main__":
