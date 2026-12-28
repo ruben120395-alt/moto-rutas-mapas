@@ -34,6 +34,7 @@ def leer(datos):
                 n = norm(v)
                 if g95 is None and "eurosuper95" in n: g95 = i
                 if diesel is None and ("gasoilautomobile" in n or "automotivegasoil" in n or "diesel" in n): diesel = i
+                if isinstance(v, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", v.strip()): v = datetime.datetime.fromisoformat(v.strip())
                 if isinstance(v, datetime.datetime) and (fecha is None or v > fecha): fecha = v
             pais = next((PAISES[norm(v)] for v in fila[:3] if norm(v) in PAISES), None)
             if pais and g95 is not None and diesel is not None:
