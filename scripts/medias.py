@@ -41,6 +41,7 @@ def leer(datos):
                 out[pais] = {k: v for k, v in p.items() if v}
         if len(out) >= 20 and fecha:
             return fecha, out
+        print(hoja.title, fecha, g95, diesel, len(out), *filas[:12], sep="\n")  # para ver qué ha cambiado
     raise SystemExit("El boletín ha cambiado de formato")
 
 if len(sys.argv) > 2:
