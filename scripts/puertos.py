@@ -29,7 +29,7 @@ def zona(z):
         t = etiquetas(n); la, lo = float(n.get("lat")), float(n.get("lon"))
         ele = re.match(r"\d+", t.get("ele", ""))
         if t.get("name"):
-            out.append((la, lo, t["name"], int(ele[0]) if ele else None, clase[n.get("id")]))
+            out.append((la, lo, t["name"].split(";")[0], int(ele[0]) if ele else None, clase[n.get("id")]))
     return out
 
 if __name__ == "__main__":
