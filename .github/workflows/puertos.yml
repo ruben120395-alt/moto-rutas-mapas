@@ -1,0 +1,19 @@
+# Puertos de montaña de carretera, para copiarlos dentro de la app (assets/puertos.geojson)
+name: Puertos
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  puertos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u scripts/puertos.py puertos.geojson && ls -la puertos.geojson
+      - run: gh release upload precios puertos.geojson -R "$GITHUB_REPOSITORY" --clobber
