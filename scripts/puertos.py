@@ -1,6 +1,6 @@
 """Puertos de montaña por los que pasa una carretera (OpenStreetMap, ODbL), con su altitud. Los de senderos no salen.
 La app lleva una copia dentro (assets/puertos.geojson): cambian muy poco.
-Uso: python3 puertos.py puertos.geojson"""
+Uso: puertos.py zonas | puertos.py zona europe/andorra | puertos.py puertos.geojson *.json (junta los países)"""
 import json, math, os, re, subprocess, sys
 import xml.etree.ElementTree as E
 
@@ -33,14 +33,20 @@ def zona(z):
     return out
 
 if __name__ == "__main__":
-    puntos = []
-    for z in ZONAS:
-        r = zona(z)
+    if sys.argv[1] == "zonas":
+        print(json.dumps(ZONAS))
+    elif sys.argv[1] == "zona":
+        r = zona(sys.argv[2])
+        print(sys.argv[2], len(r), sum(p[3] is None for p in r), "sin altitud")
+        json.dump(r, open(sys.argv[2].replace("/", "-") + ".json", "w"))
+    else:
+        assert len(sys.argv) - 2 == len(ZONAS), "falta algún país"
+        puntos = []
         # Autovías y fronteras: el mismo puerto en cada sentido o en los dos países
-        for p in r:
+        for p in (p for f in sys.argv[2:] for p in json.load(open(f))):
             if not any(o[2] == p[2] and cerca(o, p) for o in puntos):
                 puntos.append(p)
-        print(z, len(r), sum(p[3] is None for p in r), "sin altitud")
-    json.dump({"type": "FeatureCollection", "features": [
-        {"type": "Feature", "properties": {"t": n + (f"\n{e} m" if e else ""), "r": c}, "geometry": {"type": "Point", "coordinates": [round(lo, 4), round(la, 4)]}}
-        for la, lo, n, e, c in puntos]}, open(sys.argv[1], "w"), separators=(",", ":"), ensure_ascii=False)
+        print(len(puntos), "puertos")
+        json.dump({"type": "FeatureCollection", "features": [
+            {"type": "Feature", "properties": {"t": n + (f"\n{e} m" if e else ""), "r": c}, "geometry": {"type": "Point", "coordinates": [round(lo, 4), round(la, 4)]}}
+            for la, lo, n, e, c in puntos]}, open(sys.argv[1], "w"), separators=(",", ":"), ensure_ascii=False)
