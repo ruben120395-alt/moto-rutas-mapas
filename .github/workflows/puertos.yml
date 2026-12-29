@@ -32,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: pais-${{ strategy.job-index }}
-          path: "*.json"
+          path: "*-*.json"
           if-no-files-found: error
           retention-days: 1
   juntar:
